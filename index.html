@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Falling Words — Gaslighting</title>
+<style>
+  :root{
+    --ink:#eaeaea;
+    --accent:#fff12d;
+    --bg:#000;
+  }
+  *{box-sizing:border-box; font-family: "BBH Sans Bogle", sans-serif;}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); overflow:hidden;
+  }
+
+ 
+  #start{position:fixed; inset:0; display:grid; place-items:center; gap:16px; background:#000; z-index:10}
+  .title{font-size:clamp(28px,4vw,56px); letter-spacing:.05em; text-transform:uppercase; animation:flicker 2s infinite;}
+  .subtitle{color:#bbb;}
+  .btn{appearance:none; border:none; background:var(--accent); color:#000000; padding:12px 20px; border-radius:12px; font-weight:700; cursor:pointer;}
+
+  @keyframes flicker{
+    0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}
+    20%,24%,55%{opacity:.35}
+  }
+
+  
+  .hud{position:fixed; left:12px; top:10px; display:flex; gap:14px; align-items:center; font-weight:700;}
+  .pill{padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12)}
+
+  
+  .word{position:fixed; left:0; top:-64px; font-size:clamp(14px,2.2vw,22px); cursor:pointer; user-select:none; transition:transform .08s ease; color:var(--ink);}
+  .word:active{transform:scale(.96)}
+  .pop{animation:pop .28s ease forwards}
+  @keyframes pop{50%{transform:scale(1.14)} 100%{transform:scale(.2); opacity:0}}
+
+  
+  #blackout{position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center; z-index:20}
+  #blackout.show{display:flex}
+  .gas-title{font-size:clamp(36px,6vw,96px); font-weight:900; animation:flicker 2.2s infinite;}
+  .definition{margin-top:10px; color:#aaa; text-align:center; max-width:900px}
+
+  
+  #creditsWrap{position:fixed; inset:0; display:none; z-index:21; background:rgba(0,0,0,.98);}
+  #credits{position:absolute; bottom:-100%; left:50%; transform:translateX(-50%); width:min(92%,820px); text-align:center; line-height:1.7}
+  #credits h3{margin:0 0 6px;}
+  #credits p{margin:4px 0; color:#cfcfcf}
+  .roll{animation:roll 22s linear forwards}
+  @keyframes roll{to{bottom:110%}}
+
+  .trail-img {
+    position: fixed;
+    width: 25px;
+    height: 25px;
+    pointer-events: none;
+    opacity: 0.8;
+    animation: fadeOut 1s forwards;
+  }
+
+  @keyframes fadeOut {
+    to { opacity: 0; transform: translateY(20px) scale(0.8); }
+  }
+</style>
+</head>
+<body>
+ 
+  <section id="start">
+    <div style="text-align:center">
+      <div class="title">FALLING WORDS : GASLIGHTING</div>
+      <div class="subtitle">떨어지는 말들을 클릭하여 잡아주세요</div>
+      <div style="height:12px"></div>
+      <button id="startBtn" class="btn">START</button>
+    </div>
+  </section>
+
+ 
+  <div class="hud">
+    <div class="pill">STAGE <span id="stageNo">1</span></div>
+    <div class="pill">SCORE <span id="score">0</span>/<span id="goal">0</span></div>
+    <div class="pill">TIME <span id="time">0</span>s</div>
+  </div>
+
+  <div class="storm-hint" id="stormHint" style="display:none">최종 스테이지: 폭우</div>
+
+  
+  <section id="blackout">
+    <div>
+      <div class="gas-title">GASLIGHTING</div>
+      <div class="definition">
+        타인의 기억과 감각, 판단을 끊임없이 의심하게 만들어 <br/>
+        스스로의 현실 인식을 무너뜨리는 심리적 조작 혹은 정서적 학대.
+      </div>
+    </div>
+  </section>
+
+ 
+  <section id="creditsWrap">
+    <div id="credits">
+      <h3>Gaslighting — End Credits</h3>
+      <p style="margin-top:24px; font-weight:600; color:#fff12d;">가스라이팅의 유래</p>
+      <p>가스라이팅이라는 용어는 1944년 영화 〈가스등〉에서 유래한다.</p>
+      <p>아내의 재산을 노리고 결혼한 남편이 온갖 속임수와 거짓말로</p>
+      <p>멀쩡한 아내를 정신병자로 만드는 과정을 그린 이 영화에서,</p>
+      <p>남편은 집안의 가스등을 일부러 희미하게 해놓고</p>
+      <p>아내가 어둡다고 할 때마다 "당신이 잘못 본 것" "왜 엉뚱한 소리를 하느냐"고</p>
+      <p>계속 핀잔을 주며 현실감을 잃도록 조작한다.</p>
+      <p>이런 행위를 하는 자는 '가스라이터'라고 한다.</p>
+      <p style="margin-top:16px">© 2025 Joonhee Han — Interactive Editorial</p>
+    </div>
+  </section>
+
+<script>
+const PHRASES = [
+  "그건 네가 예민해서 그래", "네가 기억을 잘못한 거야", "난 그런 적 없어",
+  "다 널 위해서야", "사랑하니까 그러는 거야", "네가 오해한 거지",
+  "네가 문제야", "그 정도도 못 버텨?", "내가 맞아", "날 믿어"
+];
+
+const STAGES = [
+  {duration:12, spawn:900,  burst:1, speed:[1.2,1.9], goal:6},
+  {duration:12, spawn:800,  burst:2, speed:[1.4,2.1], goal:10},
+  {duration:13, spawn:700,  burst:3, speed:[1.6,2.4], goal:16},
+  {duration:14, spawn:600,  burst:4, speed:[1.8,2.7], goal:22},
+  {duration:15, spawn:500,  burst:5, speed:[2.0,2.9], goal:30},
+  {duration:8,  spawn:180,  burst:8, speed:[2.2,3.4], goal:999, storm:true}
+];
+
+let stageIndex = 0;
+let score = 0;
+let caughtThisStage = 0;
+let timeLeft = 0;
+let timerId = null, spawnerId = null, rafId = null;
+const stageNoEl = document.getElementById('stageNo');
+const scoreEl = document.getElementById('score');
+const goalEl = document.getElementById('goal');
+const timeEl = document.getElementById('time');
+const blackout = document.getElementById('blackout');
+const stormHint = document.getElementById('stormHint');
+const creditsWrap = document.getElementById('creditsWrap');
+const credits = document.getElementById('credits');
+
+const startBtn = document.getElementById('startBtn');
+const startScreen = document.getElementById('start');
+
+startBtn.addEventListener('click', () => {
+  startScreen.style.display = 'none';
+  startStage(0);
+});
+
+function startStage(idx){
+  stageIndex = idx;
+  const st = STAGES[idx];
+  caughtThisStage = 0;
+  stageNoEl.textContent = (idx+1);
+  scoreEl.textContent = score;
+  goalEl.textContent = st.goal === 999 ? '—' : st.goal;
+  timeLeft = st.duration;
+  timeEl.textContent = timeLeft;
+  if(st.storm) stormHint.style.display='block'; else stormHint.style.display='none';
+
+  clearInterval(timerId);
+  timerId = setInterval(()=>{
+    timeLeft--; timeEl.textContent = timeLeft;
+    if(timeLeft <= 0){
+      clearInterval(timerId);
+      clearInterval(spawnerId);
+      if(st.storm){
+        setTimeout(()=>endSequence(), 600);
+      }else{
+        if(caughtThisStage >= st.goal){
+          startStage(idx+1);
+        }else{
+          setTimeout(()=>endSequence(), 1200);
+        }
+      }
+    }
+  }, 1000);
+
+  clearInterval(spawnerId);
+  spawnerId = setInterval(()=>{
+    for(let i=0;i<st.burst;i++) spawnWord(st.speed[0], st.speed[1]);
+  }, st.spawn);
+}
+
+function spawnWord(minV, maxV){
+  const el = document.createElement('div');
+  el.className = 'word';
+  el.textContent = PHRASES[(Math.random()*PHRASES.length)|0];
+  const left = Math.random() * (window.innerWidth - 160);
+  el.style.left = left + 'px';
+  el.style.top = '-60px';
+  document.body.appendChild(el);
+
+  const vy = minV + Math.random()*(maxV-minV);
+
+  let alive = true;
+  function tick(){
+    if(!alive) return;
+    const top = parseFloat(el.style.top);
+    el.style.top = (top + vy) + 'px';
+    if(top > window.innerHeight + 40){
+      alive = false; el.remove(); return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  tick();
+
+  const st = STAGES[stageIndex];
+  el.addEventListener('pointerdown', ()=>{
+    if(st.storm){ el.classList.add('pop'); setTimeout(()=>el.remove(), 260); return; }
+
+    caughtThisStage++; score++;
+    scoreEl.textContent = score;
+    el.classList.add('pop');
+    setTimeout(()=>el.remove(), 260);
+  }, {passive:true});
+}
+
+function endSequence(){
+  blackout.classList.add('show');
+  setTimeout(()=>{
+    creditsWrap.style.display = 'block';
+    credits.classList.add('roll');
+  }, 800);
+}
+
+
+const trailImgSrc = 'heart.png'; 
+window.addEventListener('mousemove', (e)=>{
+  const img = document.createElement('img');
+  img.src = trailImgSrc;
+  img.className = 'trail-img';
+  img.style.left = e.clientX + 'px';
+  img.style.top = e.clientY + 'px';
+  document.body.appendChild(img);
+  setTimeout(()=>img.remove(), 1000);
+});
+</script>
+</body>
+</html>
