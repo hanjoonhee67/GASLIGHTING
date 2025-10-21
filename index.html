@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Falling Words — Gaslighting</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{ --ink:#f0f0f0; --accent:#fff12d; --bg:#000; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Noto Sans KR",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-weight:500; letter-spacing:.01em;
+  }
+  body::before{content:""; position:fixed; inset:0; z-index:-2; background:#000}
+
+  
+  #stageBg{
+    position:fixed; inset:0; width:100%; height:100%; object-fit:cover;
+    z-index:-1; display:none; filter:contrast(1.05) brightness(.9);
+  }
+
+  
+  #start{position:fixed; inset:0; display:grid; place-items:center; gap:16px; background:#000; z-index:10; overflow:hidden}
+  #start video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1}
+  .title{font-family:"Staatliches",sans-serif; font-size:clamp(40px,6vw,96px); line-height:1.05; letter-spacing:.04em; text-transform:uppercase; text-align:center; animation:flicker 2s infinite; margin-bottom:-8px}
+  .gaslighting-title{font-family:"Staatliches",sans-serif; font-size:clamp(24px,4vw,60px); line-height:1.05; letter-spacing:.04em; text-transform:uppercase; text-align:center; animation:flicker 2s infinite; margin-top:-8px}
+  .subtitle{margin-top:20px; color:#f0f0f0; font-size:clamp(14px,1.4vw,18px); text-align:center; font-weight:500; margin-bottom:40px}
+  .btn{appearance:none; border:none; background:var(--accent); color:#000; padding:10px 28px; border-radius:8px; font-weight:700; cursor:pointer; letter-spacing:.02em; transition:transform .05s ease}
+  .btn:active{transform:translateY(2px)}
+  @keyframes flicker{0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}20%,24%,55%{opacity:.35}}
+
+ 
+  .hud{position:fixed; left:12px; top:10px; display:flex; gap:14px; align-items:center; font-weight:700}
+  .pill{padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12)}
+
+  
+  .word{position:fixed; left:0; top:-64px; font-size:clamp(14px,2.2vw,22px); cursor:pointer; user-select:none; transition:transform .08s ease; color:var(--ink); font-weight:700}
+  .word:active{transform:scale(.96)}
+  .pop{animation:pop .28s ease forwards}
+  @keyframes pop{50%{transform:scale(1.14)}100%{transform:scale(.2);opacity:0}}
+
+ 
+  #blackout{position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center; z-index:20}
+  #blackout.show{display:flex}
+  .gas-title{font-family:"Staatliches",sans-serif; font-size:clamp(36px,6vw,96px); letter-spacing:.04em; animation:flicker 2.2s infinite; text-align:center}
+  .definition{margin-top:10px; color:#aaa; text-align:center; max-width:900px}
+
+   
+   #creditsWrap{position:fixed; inset:0; display:none; z-index:21; background:rgba(0,0,0,.98)}
+   #credits{position:absolute; bottom:-100%; left:50%; transform:translateX(-50%); width:min(92%,820px); text-align:center; line-height:1.7}
+   #credits h3{margin:0 0 6px; font-family:"Staatliches",sans-serif}
+   #credits p{margin:4px 0; color:#f0f0f0}
+   .roll{animation:roll 22s linear forwards}
+   @keyframes roll{to{bottom:110%}}
+
+  
+   #testWrap{position:fixed; inset:0; display:none; z-index:22; background:rgba(0,0,0,.95); align-items:center; justify-content:center}
+   #testWrap.show{display:flex}
+   #test{width:min(90%,600px); max-height:80vh; overflow-y:auto; padding:40px; background:rgba(20,20,20,.8); border:1px solid rgba(255,255,255,.1)}
+   #test h2{font-family:"Staatliches",sans-serif; font-size:clamp(24px,4vw,36px); color:#fff12d; text-align:center; margin-bottom:8px; letter-spacing:.02em}
+   #test .subtitle{color:#bbb; text-align:center; margin-bottom:32px; font-size:14px}
+   .test-item{margin-bottom:24px; padding:16px; background:rgba(255,255,255,.03); border-radius:8px; border:1px solid rgba(255,255,255,.08)}
+   .test-item label{display:flex; align-items:flex-start; gap:12px; cursor:pointer; color:#f0f0f0; line-height:1.5}
+   .test-item input[type="checkbox"]{width:18px; height:18px; margin-top:2px; accent-color:#fff12d}
+   .test-results{margin-top:32px; padding:24px; background:rgba(255,241,45,.1); border-radius:8px; border:1px solid rgba(255,241,45,.3)}
+   .test-results h3{color:#fff12d; margin-bottom:16px; font-size:18px}
+   .test-results p{color:#f0f0f0; line-height:1.6; margin-bottom:12px}
+   .restart-btn{display:block; width:100%; padding:12px; background:#fff12d; color:#000; border:none; border-radius:8px; font-weight:700; cursor:pointer; margin-top:24px; transition:transform .1s ease}
+   .restart-btn:hover{transform:translateY(-1px)}
+   .restart-btn:active{transform:translateY(0)}
+
+ 
+  .trail-img{position:fixed; width:25px; height:25px; pointer-events:none; opacity:.8; animation:fadeOut 1s forwards}
+  @keyframes fadeOut{to{opacity:0; transform:translateY(20px) scale(.8)}}
+
+ 
+#stageBanner{
+  position: fixed; inset: 0;
+  display: none;
+  align-items: center; justify-content: center;
+  z-index: 15;
+  background: rgba(0,0,0,0.85);
+}
+#stageBanner .label{
+  position: relative;
+  font-family: "Staatliches", sans-serif;
+  font-size: clamp(48px, 10vw, 140px);
+  letter-spacing: .08em;
+  color: #fffef8;
+
+ 
+  text-shadow:
+    0 0 6px rgba(255, 237, 40, 0.299),
+    0 0 14px rgba(255, 220, 60, 0.25),
+    0 0 28px rgba(255, 180, 0, 0.18);
+
+
+#stageBanner .label::after{
+  content:"";
+  position:absolute;
+  inset:-18% -24%;
+  background:
+    radial-gradient(circle at center,
+      rgba(255, 240, 100, 0.15) 0%,
+      rgba(255, 210, 50, 0.07) 35%,
+      rgba(255, 170, 0, 0) 80%);
+  filter: blur(8px);
+  z-index:-1;
+  animation: haloSoft 3.6s ease-in-out infinite;
+}
+
+
+@keyframes subtleGlow{
+  0%,100%{
+    text-shadow:
+      0 0 6px rgba(255, 250, 90, 0.35),
+      0 0 14px rgba(255,220,60,0.28),
+      0 0 26px rgba(255,180,0,0.18);
+    transform: scale(1);
+  }
+  50%{
+    text-shadow:
+      0 0 10px rgba(255,240,100,0.45),
+      0 0 20px rgba(255,220,60,0.35),
+      0 0 34px rgba(255,180,0,0.25);
+    transform: scale(1.01);
+  }
+}
+
+
+</style>
+</head>
+<body>
+
+
+<video id="stageBg" preload="auto" muted playsinline loop>
+  <source src="laststagebg.mp4" type="video/mp4">
+</video>
+
+
+<section id="start">
+  <video autoplay muted loop playsinline>
+    <source src="titlebg.mp4" type="video/mp4">
+  </video>
+  <div style="text-align:center">
+    <div class="title">FALLING WORDS</div>
+    <div class="gaslighting-title">: GASLIGHTING</div>
+    <div class="subtitle">떨어지는 말들을 클릭하여 잡아주세요!</div>
+    <div style="height:18px"></div>
+    <button id="startBtn" class="btn">START</button>
+  </div>
+</section>
+
+
+<div class="hud">
+  <div class="pill">STAGE <span id="stageNo">1</span>/4</div>
+  <div class="pill">SCORE <span id="score">0</span></div>
+  <div class="pill">TIME <span id="time">12</span>s</div>
+</div>
+
+
+<div id="stageBanner"><div class="label">STAGE 1</div></div>
+
+<section id="blackout">
+  <div>
+    <div class="gas-title">GASLIGHTING</div>
+    <div class="definition">
+      타인의 기억과 감각, 판단을 끊임없이 의심하게 만들어 <br/>
+      스스로의 현실 인식을 무너뜨리는 심리적 조작 혹은 정서적 학대.
+    </div>
+  </div>
+</section>
+
+ <section id="creditsWrap">
+   <div id="credits">
+     <h3>Gaslighting — End Credits</h3> 
+     <p style="margin-top:24px; font-weight:700; color:#fff12d;">가스라이팅의 유래</p> 
+     <p>가스라이팅이라는 용어는 1944년 영화 〈가스등〉에서 유래한다.</p> 
+     <p>영화는 아내의 재산을 노리고 결혼한 남편이 온갖 속임수와 거짓말로</p> 
+     <p>멀쩡한 아내를 정신병자로 만드는 과정을 그린다.</p> 
+     <p>남편은 집안의 가스등을 일부러 희미하게 해놓고</p>
+     <p>아내가 어둡다고 할 때마다 "당신이 잘못 본 것" "왜 엉뚱한 소리를 하느냐"고</p> 
+     <p>계속 핀잔을 주며 현실감을 잃도록 조작한다.</p>
+     <p>이런 행위를 하는 자는 '가스라이터'라고 한다.</p> 
+     <p style="margin-top:16px">© 2025 Joonhee Han — Interactive Editorial</p>
+   </div>
+ </section>
+
+ 
+ <section id="testWrap">
+   <div id="test">
+     <h2>GASLIGHTING TEST</h2>
+     <div class="subtitle">다음 중 해당하는 항목이 있다면 체크해주세요</div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="1">
+         <span>왠지 몰라도 결국 항상 그 사람 방식대로 일이 진행된다.</span>
+       </label>
+     </div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="2">
+         <span>그 사람에게 "너는 너무 예민해", "이게 네가 무시 당하는 이유야", "비난 받아도 참아야지", "나는 그런 이야기 한 적 없어. 너 혼자<BR>상상한 것이겠지" 등의 말을 들은 적 있다.</span>
+       </label>
+     </div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="3">
+         <span>그 사람의 행동에 대해 주변 사람들에게 자주 변명한다.</span>
+       </label>
+     </div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="4">
+         <span>그 사람을 만나기 전 잘못한 일이 없는지 점검하게 된다.</span>
+       </label>
+     </div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="5">
+         <span>그 사람이 윽박지를까봐 거짓말을 하게 된다.</span>
+       </label>
+     </div>
+     
+     <div class="test-item">
+       <label>
+         <input type="checkbox" name="test" value="6">
+         <span>그를 알기 전보다 자신감이 없어지고 삶을 즐기지 못하게 됐다.</span>
+       </label>
+     </div>
+     
+     <div class="test-results" id="testResults" style="display:none">
+       <h3>진단 결과</h3>
+       <p id="resultText"></p>
+       <button class="restart-btn" onclick="location.reload()">다시 시작하기</button>
+     </div>
+   </div>
+ </section>
+
+<script>
+const PHRASES = [
+  "네가 예민해서 그래","너가 잘못 알고 있는 거야","난 그런 적 없어","다 널 위해서야",
+  "사랑하니까 그러는 거야","네가 오해한 거지","피해자인 척 좀 하지마","네가 문제야",
+  "그 정도도 못 버텨?","내가 맞아","날 믿어","너 이러는 거 너무 지친다","이러면 아무도 너 안 좋아해"
+];
+const STAGES = [
+  {duration:12, spawn:900, burst:1, speed:[1.4,2.0]},
+  {duration:12, spawn:700, burst:2, speed:[1.8,2.6]},
+  {duration:12, spawn:520, burst:3, speed:[2.2,3.2]},
+  {duration:12, spawn:140, burst:10, speed:[3.2,4.4], storm:true}
+];
+
+let stageIndex=0, score=0, timeLeft=12;
+let timerId=null, spawnerId=null, rafId=null;
+
+const stageNoEl=document.getElementById('stageNo');
+const scoreEl=document.getElementById('score');
+const timeEl=document.getElementById('time');
+const blackout=document.getElementById('blackout');
+const creditsWrap=document.getElementById('creditsWrap');
+const credits=document.getElementById('credits');
+const stageBgVideo=document.getElementById('stageBg');
+const startBtn=document.getElementById('startBtn');
+const startScreen=document.getElementById('start');
+
+startBtn.addEventListener('click', async ()=>{
+  startScreen.style.display='none';
+  try{await stageBgVideo.play();stageBgVideo.pause();}catch(e){}
+  startStage(0);
+});
+
+function setStageBackground(isStorm){
+  if(isStorm){
+    stageBgVideo.currentTime=0;
+    stageBgVideo.style.display='block';
+    const p=stageBgVideo.play(); if(p&&p.catch)p.catch(()=>{});
+  }else{
+    stageBgVideo.pause();
+    stageBgVideo.style.display='none';
+  }
+}
+
+
+function showStageBanner(stageNum,onDone){
+  const banner=document.getElementById('stageBanner');
+  const label=banner.querySelector('.label');
+  label.textContent=(stageNum===4)?'FINAL STAGE':`STAGE ${stageNum}`;
+  banner.style.display='flex';
+  setTimeout(()=>{banner.style.display='none';if(typeof onDone==='function')onDone();},1200);
+}
+
+function rand(min,max){return min+Math.random()*(max-min);}
+function chance(p){return Math.random()<p;}
+
+function jitterLoop(el,cfg){
+  if(el._alive===false)return;
+  if(chance(cfg.tickChangeProb)){
+    const size=Math.round(rand(cfg.minSize,cfg.maxSize));
+    el.style.fontSize=size+'px';
+    if(chance(0.4)){el.style.letterSpacing=(rand(-0.5,2))+'px';}
+    if(cfg.rotation&&chance(0.5)){
+      const rot=rand(-6,6);const skew=rand(-3,3);
+      el.style.transform=`rotate(${rot}deg) skew(${skew}deg)`;
+    }else el.style.transform='';
+  }
+  const next=rand(cfg.minPeriod,cfg.maxPeriod);
+  el._jitterTimeout=setTimeout(()=>jitterLoop(el,cfg),next);
+}
+
+function addShockEffect(el){
+  if(stageIndex<2)return;
+  const noneProb=(stageIndex===2)?0.3:0.2;
+  if(chance(noneProb))return;
+  const intensity=(stageIndex===2)?1.0:1.6;
+  const base=rand(15,22)*intensity;
+  const amp=rand(10,28)*intensity;
+  const cfg={
+    minSize:Math.max(14,base),
+    maxSize:base+amp,
+    minPeriod:(stageIndex===2)?140:80,
+    maxPeriod:(stageIndex===2)?320:160,
+    tickChangeProb:(stageIndex===2)?0.7:0.95,
+    rotation:chance(0.55)
+  };
+  el.style.fontSize=Math.round(rand(cfg.minSize,cfg.maxSize))+'px';
+  el.style.willChange='transform,font-size,letter-spacing,top';
+  jitterLoop(el,cfg);
+}
+
+function cleanupWord(el){
+  if(el._alive===false)return;
+  el._alive=false;
+  if(el._jitterTimeout){clearTimeout(el._jitterTimeout);el._jitterTimeout=null;}
+  el.remove();
+}
+
+function spawnWord(minV,maxV){
+  const el=document.createElement('div');
+  el.className='word';
+  el.textContent=PHRASES[(Math.random()*PHRASES.length)|0];
+  const left=Math.random()*(window.innerWidth-160);
+  el.style.left=left+'px'; el.style.top='-60px';
+  document.body.appendChild(el);
+  addShockEffect(el);
+  const vy=minV+Math.random()*(maxV-minV);
+  function tick(){
+    if(el._alive===false)return;
+    const top=parseFloat(el.style.top);
+    el.style.top=(top+vy)+'px';
+    if(top>window.innerHeight+60){cleanupWord(el);return;}
+    rafId=requestAnimationFrame(tick);
+  }
+  el._alive=true; tick();
+  el.addEventListener('pointerdown',()=>{
+    score++;scoreEl.textContent=score;
+    el.classList.add('pop');setTimeout(()=>cleanupWord(el),260);
+  },{passive:true});
+}
+
+function startStage(idx){
+  stageIndex=idx;
+  const st=STAGES[idx];
+  setStageBackground(!!st.storm);
+  stageNoEl.textContent=(idx+1);
+  timeLeft=st.duration;timeEl.textContent=timeLeft;
+  clearInterval(timerId);clearInterval(spawnerId);
+  showStageBanner(idx+1,()=>{
+    timerId=setInterval(()=>{
+      timeLeft--;timeEl.textContent=timeLeft;
+      if(timeLeft<=0){
+        clearInterval(timerId);clearInterval(spawnerId);
+        if(idx<STAGES.length-1)startStage(idx+1);
+        else endSequence();
+      }
+    },1000);
+    spawnerId=setInterval(()=>{
+      for(let i=0;i<st.burst;i++)spawnWord(st.speed[0],st.speed[1]);
+    },st.spawn);
+  });
+}
+
+ function endSequence(){
+   setStageBackground(false);
+   blackout.classList.add('show');
+   setTimeout(()=>{
+     creditsWrap.style.display='block';
+     credits.classList.add('roll');
+     
+     setTimeout(()=>{
+       creditsWrap.style.display='none';
+       document.getElementById('testWrap').classList.add('show');
+     }, 25000); 
+   },800);
+ }
+
+
+const testCheckboxes = document.querySelectorAll('#test input[type="checkbox"]');
+const testResults = document.getElementById('testResults');
+const resultText = document.getElementById('resultText');
+
+testCheckboxes.forEach(checkbox => {
+  checkbox.addEventListener('change', () => {
+    const checkedCount = document.querySelectorAll('#test input[type="checkbox"]:checked').length;
+    
+    if (checkedCount > 0) {
+      testResults.style.display = 'block';
+      
+      if (checkedCount >= 4) {
+        resultText.textContent = '⚠️ 높은 위험도: 4개 이상의 항목에 해당한다면 가스라이팅 상황에 노출되어 있을 가능성이 높습니다. 전문가의 도움을 받는 것을 권장합니다.';
+      } else if (checkedCount >= 2) {
+        resultText.textContent = '⚠️ 주의 필요: 2-3개 항목에 해당한다면 가스라이팅의 초기 단계일 수 있습니다. 해당 관계를 객관적으로 관찰해보세요.';
+      } else {
+        resultText.textContent = '✅ 양호: 1개 항목에만 해당한다면 현재 상황은 양호한 편입니다. 하지만 지속적인 관찰이 필요합니다.';
+      }
+    } else {
+      testResults.style.display = 'none';
+    }
+  });
+});
+
+
+const trailImgSrc='heart.png';
+window.addEventListener('mousemove',(e)=>{
+  const img=document.createElement('img');
+  img.src=trailImgSrc;img.className='trail-img';
+  img.style.left=e.clientX+'px';img.style.top=e.clientY+'px';
+  document.body.appendChild(img);
+  setTimeout(()=>img.remove(),1000);
+});
+</script>
+</body>
+</html>
